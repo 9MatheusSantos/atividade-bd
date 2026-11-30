@@ -1,0 +1,81 @@
+CREATE DATABASE estacionamento;
+USE estacionamento;
+ 
+SET SQL_SAFE_UPDATES = 0;
+ 
+CREATE TABLE cliente (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    tipo VARCHAR(10) NOT NULL,
+    cpf_cnpj VARCHAR(14) UNIQUE,
+    telefone VARCHAR(15),
+    logradouro VARCHAR(100),
+    numero VARCHAR(10),
+    bairro VARCHAR(60),
+    cidade VARCHAR(60),
+    uf CHAR(2),
+    cep CHAR(8),
+    CONSTRAINT ck_cliente_tipo CHECK (tipo IN ('REGULAR', 'JURIDICO', 'AVULSO')),
+    CONSTRAINT ck_cliente_cpf_cnpj CHECK (cpf_cnpj REGEXP '^([0-9]{11}|[0-9]{14})$'),
+    CONSTRAINT ck_cliente_cep CHECK (cep REGEXP '^[0-9]{8}$'),
+    CONSTRAINT ck_cliente_contratante CHECK (tipo = 'AVULSO' OR (cpf_cnpj IS NOT NULL AND logradouro IS NOT NULL AND cidade IS NOT NULL AND uf IS NOT NULL AND cep IS NOT NULL)),
+    CONSTRAINT ck_cliente_juridico CHECK (tipo <> 'JURIDICO' OR CHAR_LENGTH(cpf_cnpj) = 14)
+);
+ 
+CREATE TABLE convenio (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    empresa VARCHAR(100) NOT NULL,
+    percentual_desconto DECIMAL(5,2) NOT NULL,
+    CONSTRAINT ck_convenio_desconto CHECK (percentual_desconto > 0 AND percentual_desconto <= 100)
+);
+ 
+ 
+CREATE TABLE vaga (
+    numero INT PRIMARY KEY,
+    valor_diurno DECIMAL(10,2) NOT NULL,
+    valor_pernoite DECIMAL(10,2) NOT NULL,
+    CONSTRAINT ck_vaga_numero CHECK (numero > 0),
+    CONSTRAINT ck_vaga_valor_diurno CHECK (valor_diurno > 0),
+    CONSTRAINT ck_vaga_valor_pernoite CHECK (valor_pernoite > 0)
+);
+ 
+CREATE TABLE contrato (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cliente_id INT NOT NULL,
+    tipo VARCHAR(10) NOT NULL,
+    qtd_vagas INT NOT NULL,
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    forma_pagamento VARCHAR(10) NOT NULL,
+    valor_total DECIMAL(12,2) NOT NULL,
+    CONSTRAINT fk_contrato_cliente FOREIGN KEY (cliente_id) REFERENCES cliente(id),
+    CONSTRAINT ck_contrato_tipo CHECK (tipo IN ('MENSAL', 'EVENTO')),
+    CONSTRAINT ck_contrato_qtd_vagas CHECK (qtd_vagas > 0),
+    CONSTRAINT ck_contrato_forma_pagamento CHECK (forma_pagamento IN ('A_VISTA', 'PARCELADO')),
+    CONSTRAINT ck_contrato_valor_total CHECK (valor_total > 0),
+    CONSTRAINT ck_contrato_datas CHECK (data_fim >= data_inicio),
+    CONSTRAINT ck_contrato_evento CHECK (tipo <> 'EVENTO' OR DATEDIFF(data_fim, data_inicio) <= 30)
+);
+ 
+CREATE TABLE contrato_vaga (
+    contrato_id INT NOT NULL,
+    vaga_numero INT NOT NULL,
+    periodo VARCHAR(8) NOT NULL,
+    PRIMARY KEY (contrato_id, vaga_numero, periodo),
+    CONSTRAINT fk_contrato_vaga_contrato FOREIGN KEY (contrato_id) REFERENCES contrato(id),
+    CONSTRAINT fk_contrato_vaga_vaga FOREIGN KEY (vaga_numero) REFERENCES vaga(numero),
+    CONSTRAINT ck_contrato_vaga_periodo CHECK (periodo IN ('DIURNO', 'PERNOITE'))
+);
+ 
+CREATE TABLE mensalidade (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    contrato_id INT NOT NULL,
+    numero_parcela INT NOT NULL,
+    data_vencimento DATE NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    data_pagamento DATE,
+    CONSTRAINT uq_mensalidade UNIQUE (contrato_id, numero_parcela),
+    CONSTRAINT fk_mensalidade_contrato FOREIGN KEY (contrato_id) REFERENCES contrato(id),
+    CONSTRAINT ck_mensalidade_parcela CHECK (numero_parcela > 0),
+    CONSTRAINT ck_mensalidade_valor CHECK (valor > 0)
+);
