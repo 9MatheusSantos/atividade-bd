@@ -1,0 +1,69 @@
+
+
+SET SQL_SAFE_UPDATES = 0;
+
+INSERT INTO cliente (nome, tipo, cpf_cnpj, telefone, logradouro, numero, bairro, cidade, uf, cep) VALUES
+('Lavinia Ferreira', 'REGULAR', '12345678901', '11987654321', 'Rua das Flores', '120', 'Centro', 'São Paulo', 'SP', '01010000'),
+('Matheus de Jesus', 'REGULAR', '23456789012', '11976543210', 'Av. Paulista', '1500', 'Bela Vista', 'São Paulo', 'SP', '01310100'),
+('Marcelo Montanari', 'REGULAR', '34567890123', '11965432109', 'Rua Augusta', '800', 'Consolação', 'São Paulo', 'SP', '01305000'),
+('Coblox', 'JURIDICO', '12345678000190', '1133334444', 'Rua Vergueiro', '2000', 'Vila Mariana', 'São Paulo', 'SP', '04101000'),
+('Amigos Latinos', 'JURIDICO', '98765432000110', '1144445555', 'Av. Brasil', '500', 'Jardins', 'São Paulo', 'SP', '01430000'),
+('Riot Games', 'JURIDICO', '45678912000155', '1155556666', 'Rua Direita', '45', 'Sé', 'São Paulo', 'SP', '01002000'),
+('Agatha Sofia', 'AVULSO', NULL, '11954321098', NULL, NULL, NULL, NULL, NULL, NULL),
+('Nathaly Baumhart', 'AVULSO', NULL, '11943210987', NULL, NULL, NULL, NULL, NULL, NULL),
+('Taylor Swift', 'AVULSO', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+ 
+INSERT INTO convenio (empresa, percentual_desconto) VALUES
+('Shopping Litoral Plaza', 20.00),
+('Hospital Ana Costa', 30.00),
+('Cinema System', 15.00);
+ 
+INSERT INTO vaga (numero, valor_diurno, valor_pernoite) VALUES
+(1, 250.00, 150.00),
+(2, 250.00, 150.00),
+(3, 250.00, 150.00),
+(4, 250.00, 150.00),
+(5, 280.00, 170.00),
+(6, 280.00, 170.00),
+(7, 280.00, 170.00),
+(8, 300.00, 180.00),
+(9, 300.00, 180.00),
+(10, 300.00, 180.00);
+ 
+INSERT INTO contrato (cliente_id, tipo, qtd_vagas, data_inicio, data_fim, forma_pagamento, valor_total) VALUES
+(1, 'MENSAL', 1, '2026-03-01', '2027-02-28', 'PARCELADO', 3000.00),
+(2, 'MENSAL', 1, '2026-01-01', '2026-12-31', 'A_VISTA', 1800.00),
+(4, 'MENSAL', 2, '2026-06-01', '2026-11-30', 'PARCELADO', 3360.00),
+(5, 'EVENTO', 3, '2026-11-20', '2026-11-22', 'A_VISTA', 900.00),
+(3, 'MENSAL', 1, '2025-01-01', '2025-06-30', 'PARCELADO', 1500.00),
+(6, 'MENSAL', 1, '2025-02-01', '2025-07-31', 'A_VISTA', 1680.00);
+ 
+INSERT INTO contrato_vaga (contrato_id, vaga_numero, periodo) VALUES
+(1, 1, 'DIURNO'),
+(2, 2, 'PERNOITE'),
+(3, 5, 'DIURNO'),
+(3, 6, 'DIURNO'),
+(4, 8, 'DIURNO'),
+(4, 9, 'DIURNO'),
+(4, 10, 'DIURNO'),
+(5, 3, 'DIURNO'),
+(6, 4, 'PERNOITE');
+ 
+UPDATE mensalidade SET data_pagamento = data_vencimento
+WHERE contrato_id = 1 AND data_vencimento <= '2026-09-30';
+ 
+UPDATE mensalidade SET data_pagamento = data_vencimento
+WHERE contrato_id = 3 AND data_vencimento <= '2026-08-31';
+ 
+UPDATE mensalidade SET data_pagamento = data_vencimento
+WHERE contrato_id = 5;
+ 
+ 
+INSERT INTO locacao_avulsa (cliente_id, vaga_numero, convenio_id, placa, entrada, saida, comprovante_convenio, valor) VALUES
+(7, 7, NULL, 'ABC1234', '2026-11-10 09:00:00', '2026-11-10 12:00:00', FALSE, 30.00),
+(8, 7, 1, 'DEF5G67', '2026-11-11 14:00:00', '2026-11-11 17:00:00', TRUE, 24.00),
+(9, 4, 2, 'GHI8J90', '2026-11-12 08:30:00', '2026-11-12 10:30:00', FALSE, 20.00),
+(7, 3, NULL, 'ABC1234', '2026-11-23 08:00:00', NULL, FALSE, NULL);
+ 
+UPDATE vaga SET valor_diurno = 270.00 WHERE numero = 1;
+UPDATE vaga SET valor_pernoite = 160.00 WHERE numero = 2;
