@@ -1,0 +1,89 @@
+
+DELIMITER $$
+
+CREATE TRIGGER trg_gerar_mensalidades
+AFTER INSERT ON contrato
+FOR EACH ROW
+BEGIN
+    DECLARE v_qtd INT;
+    DECLARE v_valor DECIMAL(12,2);
+    DECLARE i INT DEFAULT 1;
+ 
+    IF NEW.forma_pagamento = 'A_VISTA' THEN
+        INSERT INTO mensalidade (contrato_id, numero_parcela, data_vencimento, valor, data_pagamento)
+        VALUES (NEW.id, 1, NEW.data_inicio, NEW.valor_total, NEW.data_inicio);
+    ELSE
+        SET v_qtd = TIMESTAMPDIFF(MONTH, NEW.data_inicio, DATE_ADD(NEW.data_fim, INTERVAL 1 DAY));
+        IF DATE_ADD(NEW.data_inicio, INTERVAL v_qtd MONTH) < DATE_ADD(NEW.data_fim, INTERVAL 1 DAY) THEN
+            SET v_qtd = v_qtd + 1;
+        END IF;
+        IF v_qtd < 1 THEN
+            SET v_qtd = 1;
+        END IF;
+        SET v_valor = ROUND(NEW.valor_total / v_qtd, 2);
+        WHILE i <= v_qtd DO
+            INSERT INTO mensalidade (contrato_id, numero_parcela, data_vencimento, valor)
+            VALUES (
+                NEW.id,
+                i,
+                DATE_ADD(NEW.data_inicio, INTERVAL (i - 1) MONTH),
+                IF(i = v_qtd, NEW.valor_total - v_valor * (v_qtd - 1), v_valor)
+            );
+            SET i = i + 1;
+        END WHILE;
+    END IF;
+END$$
+ 
+CREATE FUNCTION proxima_vaga_avulsa()
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_periodo VARCHAR(8);
+    DECLARE v_vaga INT DEFAULT NULL;
+ 
+    IF CURTIME() >= '08:00:00' AND CURTIME() < '18:00:00' THEN
+        SET v_periodo = 'DIURNO';
+    ELSE
+        SET v_periodo = 'PERNOITE';
+    END IF;
+ 
+    SELECT v.numero INTO v_vaga
+    FROM vaga v
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM contrato_vaga cv
+        JOIN contrato c ON c.id = cv.contrato_id
+        WHERE cv.vaga_numero = v.numero
+          AND cv.periodo = v_periodo
+          AND CURDATE() BETWEEN c.data_inicio AND c.data_fim
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM locacao_avulsa la
+        WHERE la.vaga_numero = v.numero
+          AND la.saida IS NULL
+    )
+    ORDER BY v.numero
+    LIMIT 1;
+ 
+    RETURN v_vaga;
+END$$
+ 
+CREATE PROCEDURE total_mes(IN p_mes INT, IN p_ano INT)
+BEGIN
+    SELECT
+        COALESCE((SELECT SUM(m.valor) FROM mensalidade m
+                  WHERE m.data_pagamento IS NOT NULL
+                    AND MONTH(m.data_pagamento) = p_mes
+                    AND YEAR(m.data_pagamento) = p_ano), 0)
+      + COALESCE((SELECT SUM(la.valor) FROM locacao_avulsa la
+                  WHERE la.saida IS NOT NULL
+                    AND MONTH(la.saida) = p_mes
+                    AND YEAR(la.saida) = p_ano), 0) AS total_recebido,
+        COALESCE((SELECT SUM(m.valor) FROM mensalidade m
+                  WHERE m.data_pagamento IS NULL
+                    AND MONTH(m.data_vencimento) = p_mes
+                    AND YEAR(m.data_vencimento) = p_ano), 0) AS total_a_receber;
+END$$
+
+DELIMITER ;
